@@ -6,7 +6,7 @@
 
 ### Une page, deux langues, zéro framework CSS
 
-**Le code de [houssam-nadir.me](https://houssam-nadir.me) : une page statique bilingue, dont tout le contenu vit dans deux fichiers et toute la couleur dans des tokens `oklch()`.**
+**Le code de [houssam-nadir.me](https://houssam-nadir.me) : une page statique bilingue, dont tout le contenu vit dans deux fichiers et toute la couleur dans des tokens CSS.**
 
 <br/>
 
@@ -14,8 +14,6 @@
 [![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![CSS](https://img.shields.io/badge/CSS-aucun%20framework-264de4?logo=css3&logoColor=white)](src/app/globals.css)
-[![oklch](https://img.shields.io/badge/couleur-oklch%28%29-FFB225)](src/app/globals.css)
-[![WCAG](https://img.shields.io/badge/contraste-WCAG%20AA-3fb950)](src/app/globals.css)
 [![i18n](https://img.shields.io/badge/i18n-FR%20%2F%20EN-44528a)](src/i18n/config.ts)
 
 **[houssam-nadir.me](https://houssam-nadir.me)** · [🇫🇷 Français](#-français) · [🇬🇧 English](#-english)
@@ -36,9 +34,10 @@ Un portfolio est un produit dont le contenu change bien plus souvent que le code
 | Décision | Ce que ça donne |
 | --- | --- |
 | 📝 **Le contenu est une donnée** | Projets, principes, stack, parcours, contact : tout est dans [`src/data/`](src/data/), typé. Mettre le portfolio à jour = éditer `content.fr.ts` / `content.en.ts` (et `cases.*.ts`). Aucun texte en dur dans un composant. |
-| 🎨 **Aucun framework CSS** | Les tokens de design sont des propriétés CSS personnalisées dans [`src/app/globals.css`](src/app/globals.css), en `oklch()`, déclinées en thème clair **et** sombre. Le reste est en styles au niveau du composant. Rien à purger, rien à configurer. |
-| 🌗 **Palette Ambre CRT** | Ambre sur charbon chaud. Tous les couples texte/fond sont vérifiés au ratio de contraste **WCAG AA au minimum** — pas à l'œil. |
-| 🎞 **Un seul `requestAnimationFrame`** | Deux canvas — rubans lumineux derrière le nom, champ topographique pour le reste de la page — pilotés par **une seule** boucle d'animation ([`src/lib/backgroundEngine.ts`](src/lib/backgroundEngine.ts)). Deux boucles concurrentes, c'est deux fois le coût et un micro-décalage visible. |
+| 🎨 **Aucun framework CSS** | Les tokens de design sont des propriétés CSS personnalisées dans [`src/app/globals.css`](src/app/globals.css), déclinées en thème clair **et** sombre. Rien à purger, rien à configurer. |
+| 🎨 **La couleur appartient aux projets** | Chaque projet a son monde (`[data-project]` dans `globals.css`) : l'ouverture, sa section, sa démo, les outils et le repère de l'en-tête prennent sa couleur. Des aplats, ni halo ni dégradé décoratif. |
+| 🕹 **Une démo par projet** | On pointe des présences, on règle un radar, on coupe un chemin d'attaque ([`src/components/demos/`](src/components/demos/)). Données fictives. Le mouvement s'arrête si le visiteur demande moins d'animations. |
+| 🖥 **La page entière au survol** | S'arrêter sur un projet agrandit son écran et déroule sa vraie page, section par section, avec son nom et son adresse ([`Screen.tsx`](src/components/Screen.tsx)). Sur téléphone, c'est la version mobile du site qui défile, toute seule. |
 | 🌍 **Deux langues, deux URLs** | La racine ne sert aucune page : chaque langue vit sous son préfixe (`/fr`, `/en`) pour avoir une URL partageable et un `hreflang` propre. Le middleware négocie l'`Accept-Language` du visiteur, français par défaut. `sitemap.ts` déclare chaque page comme la traduction de l'autre. |
 | ⚡ **Statique** | Rendu statique, aucune base, aucune API. `opengraph-image.tsx`, `robots.ts` et `sitemap.ts` sont générés à la construction. |
 
@@ -46,16 +45,16 @@ Un portfolio est un produit dont le contenu change bien plus souvent que le code
 
 `Hero` → `CaseStudies` → `Thesis` → `Skills` → `Timeline` → `Contact`
 
-Par-dessus : un en-tête qui se rétracte au scroll, une barre de progression de lecture, une **palette de commandes** (⌘K) pour sauter d'une section à l'autre, un bouton de thème, et une révélation au scroll.
+Par-dessus : une étagère d'écrans que le curseur parcourt, une **palette de commandes** (⌘K) pour sauter d'une section à l'autre, un bouton de thème, et une révélation au scroll.
 
 ## 🛠 Stack
 
 | Couche | Technologie |
 | --- | --- |
 | **Framework** | Next.js 16 (App Router) · React 19 · TypeScript strict |
-| **Styles** | CSS pur — tokens `oklch()`, thèmes clair/sombre, **pas** de Tailwind ni de CSS-in-JS |
-| **Polices** | `next/font/google` — Space Grotesk (titres), IBM Plex Sans (texte), JetBrains Mono (données et étiquettes) |
-| **Animation** | Canvas 2D, une boucle `requestAnimationFrame` partagée |
+| **Styles** | CSS pur — tokens, thèmes clair/sombre, **pas** de Tailwind ni de CSS-in-JS |
+| **Polices** | `next/font/google` — Mona Sans (tout le texte ; sa largeur variable sert aux titres et aux outils), JetBrains Mono (code) |
+| **Animation** | CSS et SVG, aucune bibliothèque |
 | **i18n** | Middleware maison (`/fr`, `/en`), négociation `Accept-Language`, `hreflang` dans le sitemap |
 | **SEO** | `opengraph-image.tsx` généré, `robots.ts`, `sitemap.ts`, URL canonique |
 | **Sécurité** | CSP déclarée dans `next.config.ts` |
@@ -79,19 +78,19 @@ npm run typecheck  # tsc --noEmit
 src/
 ├── app/
 │   ├── [locale]/          layout, page, HomeClient, opengraph-image.tsx
-│   ├── globals.css        TOUS les tokens de design (oklch, clair + sombre)
+│   ├── globals.css        tous les styles et tokens (clair + sombre)
 │   ├── icon.svg
 │   ├── robots.ts          sitemap.ts
 ├── components/
-│   ├── …                  chrome : en-tête, palette de commandes, barre de progression
+│   ├── …                  en-tête, étagère, projet, démos, palette de commandes
 │   └── sections/          Hero, CaseStudies, Thesis, Skills, Timeline, Contact
 ├── data/
 │   ├── content.fr.ts      ← LE fichier à éditer (et son jumeau .en.ts)
-│   ├── cases.fr.ts        ← les six projets (et cases.en.ts)
+│   ├── cases.fr.ts        ← les projets (et cases.en.ts)
 │   └── types.ts
-├── hooks/                 thème, révélation au scroll, effet machine à écrire, saut d'ancre
+├── hooks/                 thème, suivi du défilement, saut d'ancre
 ├── i18n/                  config des locales + ContentProvider
-├── lib/                   moteur de fond, URL du site, captures des produits
+├── lib/                   URL du site, captures des produits
 └── middleware.ts          négociation de langue, redirection de la racine
 ```
 
@@ -105,7 +104,7 @@ src/
 
 Deux compromis assumés, documentés plutôt que tus :
 
-- **Les captures des produits sont figées** dans [`src/assets/shots/`](src/assets/shots/) : elles ne suivent pas les sites en direct. Quand carriv.com, app.studylumina.com ou sanade.app changent d'apparence, il faut les reprendre (1440×900, JPEG).
+- **Les captures des produits sont figées** dans [`src/assets/full/`](src/assets/full/) (pages entières) et [`src/assets/shots/`](src/assets/shots/) (le haut) : elles ne suivent pas les sites en direct. Quand un produit change d'apparence, il faut les reprendre (page entière en WebP de 2400 px de large, coupée en morceaux de 3000 px, haut en JPEG 2400 × 1440 ; versions téléphone `m*.webp` et `-m.jpg` en 1170 px, données de démonstration seulement).
 - **La CSP autorise `'unsafe-inline'`** pour les scripts et les styles, parce que le thème est appliqué par un script inline avant le premier paint et que la mise en forme repose sur des attributs `style`. Sortir les styles inline vers des CSS Modules permettrait de resserrer cette directive.
 
 </details>
@@ -122,9 +121,10 @@ A portfolio is a product whose content changes far more often than its code. So 
 | Decision | What it buys |
 | --- | --- |
 | 📝 **Content is data** | Projects, principles, stack, timeline, contact: all of it lives in [`src/data/`](src/data/), typed. Updating the portfolio = editing `content.fr.ts` / `content.en.ts` (and `cases.*.ts`). No copy is hard-coded in a component. |
-| 🎨 **No CSS framework** | Design tokens are custom CSS properties in [`src/app/globals.css`](src/app/globals.css), in `oklch()`, defined for light **and** dark. The rest is component-level styling. Nothing to purge, nothing to configure. |
-| 🌗 **Amber CRT palette** | Amber on warm charcoal. Every text/background pair is verified against **WCAG AA or better** contrast ratios — not eyeballed. |
-| 🎞 **One `requestAnimationFrame`** | Two canvases — light ribbons behind the name, a topographic field for the rest of the page — driven by **one** animation loop ([`src/lib/backgroundEngine.ts`](src/lib/backgroundEngine.ts)). Two competing loops means twice the cost and a visible micro-drift. |
+| 🎨 **No CSS framework** | Design tokens are custom CSS properties in [`src/app/globals.css`](src/app/globals.css), defined for light **and** dark. Nothing to purge, nothing to configure. |
+| 🎨 **Colour belongs to the projects** | Each project has its own world (`[data-project]` in `globals.css`): the opening, its section, its demo, the tools and the header marker all take its colour. Flat colour, no glow and no decorative gradient. |
+| 🕹 **One demo per project** | Check members in, tune a radar, cut an attack path ([`src/components/demos/`](src/components/demos/)). Fictional data. Motion stops when the visitor asks for less of it. |
+| 🖥 **The whole page on hover** | Resting on a project enlarges its screen and plays its real page, section by section, with its name and address ([`Screen.tsx`](src/components/Screen.tsx)). On a phone, the site's mobile version plays by itself. |
 | 🌍 **Two languages, two URLs** | The root serves no page: each language lives under its own prefix (`/fr`, `/en`) so the URL is shareable and `hreflang` is clean. The middleware negotiates the visitor's `Accept-Language`, defaulting to French. `sitemap.ts` declares each page as the other's translation. |
 | ⚡ **Static** | Statically rendered, no database, no API. `opengraph-image.tsx`, `robots.ts` and `sitemap.ts` are generated at build time. |
 
@@ -132,16 +132,16 @@ A portfolio is a product whose content changes far more often than its code. So 
 
 `Hero` → `CaseStudies` → `Thesis` → `Skills` → `Timeline` → `Contact`
 
-On top of them: a header that retracts on scroll, a reading-progress bar, a **command palette** (⌘K) to jump between sections, a theme toggle, and scroll-triggered reveals.
+On top of them: a shelf of screens the cursor browses, a **command palette** (⌘K) to jump between sections, a theme toggle, and scroll-triggered reveals.
 
 ## 🛠 Tech stack
 
 | Layer | Technology |
 | --- | --- |
 | **Framework** | Next.js 16 (App Router) · React 19 · strict TypeScript |
-| **Styling** | Plain CSS — `oklch()` tokens, light/dark themes, **no** Tailwind, no CSS-in-JS |
-| **Fonts** | `next/font/google` — Space Grotesk (headings), IBM Plex Sans (body), JetBrains Mono (data and labels) |
-| **Animation** | Canvas 2D, a single shared `requestAnimationFrame` loop |
+| **Styling** | Plain CSS — tokens, light/dark themes, **no** Tailwind, no CSS-in-JS |
+| **Fonts** | `next/font/google` — Mona Sans (all text; its variable width drives the headings and the tools), JetBrains Mono (code) |
+| **Animation** | CSS and SVG, no library |
 | **i18n** | Hand-rolled middleware (`/fr`, `/en`), `Accept-Language` negotiation, `hreflang` in the sitemap |
 | **SEO** | Generated `opengraph-image.tsx`, `robots.ts`, `sitemap.ts`, canonical URL |
 | **Security** | CSP declared in `next.config.ts` |
@@ -165,19 +165,19 @@ npm run typecheck  # tsc --noEmit
 src/
 ├── app/
 │   ├── [locale]/          layout, page, HomeClient, opengraph-image.tsx
-│   ├── globals.css        EVERY design token (oklch, light + dark)
+│   ├── globals.css        every style and token (light + dark)
 │   ├── icon.svg
 │   ├── robots.ts          sitemap.ts
 ├── components/
-│   ├── …                  chrome: header, command palette, progress bar
+│   ├── …                  header, shelf, project, demos, command palette
 │   └── sections/          Hero, CaseStudies, Thesis, Skills, Timeline, Contact
 ├── data/
 │   ├── content.fr.ts      ← THE file to edit (and its .en.ts twin)
-│   ├── cases.fr.ts        ← the six projects (and cases.en.ts)
+│   ├── cases.fr.ts        ← the projects (and cases.en.ts)
 │   └── types.ts
-├── hooks/                 theme, scroll reveal, typewriter, anchor jump
+├── hooks/                 theme, scroll tracking, anchor jump
 ├── i18n/                  locale config + ContentProvider
-├── lib/                   background engine, site URL, product screenshots
+├── lib/                   site URL, product screenshots
 └── middleware.ts          language negotiation, root redirect
 ```
 
@@ -191,7 +191,7 @@ src/
 
 Two deliberate compromises, documented rather than hidden:
 
-- **Product screenshots are frozen** in [`src/assets/shots/`](src/assets/shots/): they do not follow the live sites. When carriv.com, app.studylumina.com or sanade.app change their look, retake them (1440×900, JPEG).
+- **Product screenshots are frozen** in [`src/assets/full/`](src/assets/full/) (whole pages) and [`src/assets/shots/`](src/assets/shots/) (the top): they do not follow the live sites. When a product changes its look, retake them (whole page as 2400 px wide WebP, cut into 3000 px parts, top as a 2400 × 1440 JPEG; phone versions `m*.webp` and `-m.jpg` at 1170 px, demo data only).
 - **The CSP allows `'unsafe-inline'`** for scripts and styles, because the theme is applied by an inline script before first paint and the layout relies on `style` attributes. Moving inline styles to CSS Modules would let that directive be tightened.
 
 </details>

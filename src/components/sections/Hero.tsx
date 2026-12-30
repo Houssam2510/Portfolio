@@ -1,264 +1,161 @@
 "use client";
 
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type UIEvent } from "react";
+import Kinetic from "@/components/Kinetic";
+import NameRoll from "@/components/NameRoll";
+import Screen from "@/components/Screen";
+import { prefersStill, useCycle } from "@/hooks/useCycle";
 import { useContent } from "@/i18n/ContentProvider";
-import { useTyping } from "@/hooks/useTyping";
 
+/** Temps d'arrêt sur un écran avant qu'il s'agrandisse et se déroule. */
+const DWELL = 480;
+const SLIDE = 4800;
+
+/**
+ * L'ouverture. Le projet actif donne sa couleur au fond et sa fin à la phrase.
+ * Le curseur parcourt les écrans rangés de biais ; s'il s'arrête, l'écran
+ * s'agrandit et déroule la page entière.
+ */
 export default function Hero() {
-  const { content } = useContent();
-  const typed = useTyping(content.typingLines);
+  const { hero, ui, caseStudies } = useContent().content;
+  const items = caseStudies.filter((c) => c.kind === "main");
+  const zone = useRef<HTMLElement>(null);
+  const { index: active, playing, setPlaying, take } = useCycle(zone, items.length, SLIDE);
+  // Un demi-tour du nom à chaque changement de projet.
+  const [turned, setTurned] = useState({ active, turn: 0 });
+  if (turned.active !== active) setTurned({ active, turn: turned.turn + 1 });
+  const turn = turned.turn;
+  const [tour, setTour] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const row = useRef<HTMLUListElement>(null);
+  /** Jusqu'à quand ignorer le défilement : c'est nous qui faisons glisser la rangée. */
+  const gliding = useRef(0);
+  const dwell = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  // Les pages entières n'arrivent qu'une fois l'ouverture affichée.
+  useEffect(() => {
+    const go = () => setLoaded(true);
+    const t = setTimeout(go, 1800);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(dwell.current);
+    };
+  }, []);
+
+  // Sur téléphone, l'avance automatique fait aussi glisser la rangée.
+  useEffect(() => {
+    const ul = row.current;
+    if (!ul || !playing || ul.scrollWidth <= ul.clientWidth + 1) return;
+    const li = ul.children[active] as HTMLElement;
+    gliding.current = Date.now() + 1200;
+    ul.scrollTo({ left: li.offsetLeft - (ul.children[0] as HTMLElement).offsetLeft, behavior: "smooth" });
+  }, [active, playing]);
+
+  const settle = () => {
+    clearTimeout(dwell.current);
+    if (!prefersStill()) dwell.current = setTimeout(() => setTour(true), DWELL);
+  };
+  const leave = () => {
+    clearTimeout(dwell.current);
+    setTour(false);
+  };
+
+  const onPointerMove = (e: PointerEvent<HTMLUListElement>) => {
+    if (e.pointerType !== "mouse") return;
+    // La position choisit l'écran : ils ne se volent pas le curseur en bougeant.
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = Math.min(items.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * items.length)));
+    // Agrandi, l'écran garde le curseur, comme la place d'où on l'a ouvert.
+    if (tour) {
+      if (i !== active && !(e.target as Element).closest('[data-pos="on"]')) leave();
+      return;
+    }
+    if (i !== active || playing) take(i);
+    settle();
+  };
+
+  // Sur téléphone la rangée glisse : l'écran le plus à gauche devient l'actif.
+  const onScroll = (e: UIEvent<HTMLUListElement>) => {
+    if (Date.now() < gliding.current) return;
+    const ul = e.currentTarget;
+    const step = ul.scrollWidth / items.length;
+    const i = Math.min(items.length - 1, Math.round(ul.scrollLeft / step));
+    if (i !== active) {
+      setTour(false);
+      take(i);
+    }
+    settle();
+  };
+
+  const current = items[active];
   return (
-    <section
-      id="accueil"
-      style={{
-        position: "relative",
-        overflow: "hidden",
-        padding: "clamp(36px,7vh,132px) clamp(20px,4vw,56px) clamp(56px,8vh,104px)",
-        minHeight: "min(82vh, 720px)",
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "center",
-      }}
-    >
-      <canvas
-        data-bg="hero"
-        style={{ position: "absolute", inset: 0, width: "100%", height: "100%", display: "block", zIndex: 0 }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          zIndex: 0,
-          background:
-            "radial-gradient(ellipse at 50% 48%, var(--bg-88) 0%, var(--bg-55) 30%, transparent 66%)",
-        }}
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: "30%",
-          zIndex: 0,
-          background: "linear-gradient(to bottom, transparent, var(--bg))",
-        }}
-      />
-
-      <div
-        style={{
-          position: "relative",
-          zIndex: 1,
-          maxWidth: 1280,
-          margin: "0 auto",
-          width: "100%",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          textAlign: "center",
-        }}
-      >
-        <div
-          data-hero-block="1"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 14,
-            fontFamily: "var(--font-mono)",
-            fontSize: 11,
-            letterSpacing: "0.1em",
-            color: "var(--muted)",
-            marginBottom: 34,
-            flexWrap: "wrap",
-            justifyContent: "center",
-          }}
-        >
-          <span
-            style={{
-              width: 7,
-              height: 7,
-              borderRadius: "50%",
-              background: "var(--ok)",
-              animation: "cnPulse 2.4s ease-in-out infinite",
-            }}
-          />
-          <span>{content.ui.availability}</span>
-          <span className="hero-rule" style={{ width: 40, height: 1, background: "var(--line2)" }} />
-          <span>{content.ui.location}</span>
-          <span className="hero-rule" style={{ width: 40, height: 1, background: "var(--line2)" }} />
-          <span>{content.ui.graduation}</span>
-        </div>
-
-        {/* Un seul h1 pour la page : les deux lignes du nom sont des blocs internes,
-            pour garder le rendu du design sans casser la hiérarchie de titres. */}
-        <h1
-          style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 600,
-            fontSize: "clamp(46px,9vw,132px)",
-            lineHeight: 0.9,
-            letterSpacing: "-0.045em",
-            margin: "0 0 30px",
-          }}
-        >
-          <span style={{ display: "block", marginBottom: 2 }}>Houssam</span>
-          <span
-            style={{
-              display: "block",
-              color: "transparent",
-              WebkitTextStroke: "1.7px var(--acc)",
-            }}
-          >
-            Nadir
-            <span style={{ WebkitTextStroke: 0, color: "var(--acc)" }}>.</span>
+    <section id="accueil" ref={zone} className="hero" data-project={current.id} data-tour={tour ? "" : undefined}>
+      <div className="wrap hero-text">
+        <h1>
+          <NameRoll turn={turn} />
+          <span className="sr-only"> {hero.statement}</span>
+          <span className="hero-line" aria-hidden="true">
+            <span>{hero.verb}</span> <Kinetic key={current.id} text={current.line ?? ""} now />
           </span>
         </h1>
+        <p>{hero.role}</p>
+      </div>
 
-        <div
-          data-hero-block="1"
-          style={{
-            display: "flex",
-            alignItems: "baseline",
-            gap: 14,
-            fontFamily: "var(--font-mono)",
-            fontSize: "clamp(13px,1.6vw,17px)",
-            color: "var(--ink2)",
-            marginBottom: 30,
-            minHeight: "1.6em",
+      <div className="shelf">
+        <ul
+          ref={row}
+          onPointerDown={(e) => {
+            if (e.pointerType === "mouse") return;
+            // Le doigt reprend la main sur l'avance automatique.
+            gliding.current = 0;
+            setPlaying(false);
           }}
+          onPointerMove={onPointerMove}
+          onPointerLeave={leave}
+          onScroll={onScroll}
+          aria-label={hero.shelfLabel}
         >
-          <span style={{ color: "var(--acc)" }} aria-hidden="true">
-            &gt;
-          </span>
-          {/* Le texte animé est décoratif pour les lecteurs d'écran : ils reçoivent
-              la liste complète et stable plutôt qu'une chaîne tronquée en cours de frappe. */}
-          <span className="sr-only">{content.typingLines.join(". ")}</span>
-          <span aria-hidden="true">{typed}</span>
-          <span
-            style={{
-              width: 9,
-              height: "1.05em",
-              background: "var(--acc)",
-              animation: "cnBlink 1.1s step-end infinite",
-            }}
-          />
-        </div>
-
-        <p
-          style={{
-            fontSize: "clamp(17px,1.8vw,21px)",
-            lineHeight: 1.5,
-            letterSpacing: "-0.01em",
-            color: "var(--ink2)",
-            maxWidth: "44ch",
-            margin: "0 0 42px",
-            textWrap: "pretty",
-          }}
-        >
-          {content.hero.lede}
-        </p>
-
-        <div
-          data-hero-block="1"
-          style={{ display: "flex", flexWrap: "wrap", gap: 12, marginBottom: 60, justifyContent: "center" }}
-        >
-          <a
-            href="#travaux"
-            data-jump="1"
-            className="cta-primary"
-            style={{
-              color: "var(--on-acc)",
-              background: "var(--acc)",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 12,
-              padding: "15px 26px",
-              borderRadius: 9,
-              fontWeight: 600,
-              fontSize: 14.5,
-            }}
-          >
-            {content.hero.ctaCases} <span style={{ color: "var(--on-acc)", fontFamily: "var(--font-mono)" }}>→</span>
-          </a>
-          <a
-            href="https://www.linkedin.com/in/houssam-nadir-a1a292263/"
-            target="_blank"
-            rel="noopener"
-            className="cta-secondary"
-            style={{
-              color: "var(--ink)",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 12,
-              padding: "15px 26px",
-              borderRadius: 9,
-              border: "1px solid var(--line2)",
-              fontWeight: 500,
-              fontSize: 14.5,
-            }}
-          >
-            {content.hero.ctaLinkedin}
-          </a>
-          <a
-            href="#contact"
-            data-jump="1"
-            className="cta-secondary"
-            style={{
-              color: "var(--ink)",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 12,
-              padding: "15px 26px",
-              borderRadius: 9,
-              border: "1px solid var(--line2)",
-              fontWeight: 500,
-              fontSize: 14.5,
-            }}
-          >
-            {content.hero.ctaContact}
-          </a>
-        </div>
-
-        <div
-          data-hero-block="1"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))",
-            gap: 1,
-            width: "100%",
-            maxWidth: 940,
-            background: "var(--line)",
-            border: "1px solid var(--line)",
-            borderRadius: 14,
-            overflow: "hidden",
-          }}
-        >
-          {content.heroStats.map((stat) => (
-            <div key={stat.label} className="stat-cell" style={{ background: "var(--surf)", padding: "20px 22px", transition: "background .3s ease" }}>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 27, fontWeight: 600, letterSpacing: "-0.02em" }}>
-                {stat.value.includes("+") ? (
-                  <>
-                    {stat.value.replace("+", "")}
-                    <span style={{ color: "var(--acc)" }}>+</span>
-                  </>
-                ) : (
-                  stat.value
-                )}
-              </div>
-              <div
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: 10,
-                  letterSpacing: "0.08em",
-                  color: "var(--dim)",
-                  marginTop: 6,
-                }}
+          {items.map((cs, i) => (
+            <li
+              key={cs.id}
+              data-pos={i === active ? "on" : i < active ? "before" : "after"}
+              style={
+                {
+                  "--i": i,
+                  "--after": i > active ? 1 : 0,
+                  zIndex: items.length - Math.abs(i - active),
+                } as CSSProperties
+              }
+            >
+              <a
+                href={`#${cs.id}`}
+                data-jump="1"
+                onFocus={(e) => e.currentTarget.matches(":focus-visible") && take(i)}
+                aria-label={`${hero.see} : ${cs.name}`}
               >
-                {stat.label}
-              </div>
-            </div>
+                <Screen
+                  cs={cs}
+                  tour={tour && i === active}
+                  full={loaded && i === active}
+                  sizes="(max-width: 820px) 130vw, 2040px"
+                />
+              </a>
+            </li>
           ))}
-        </div>
+        </ul>
+      </div>
+
+      <div className="wrap hero-foot">
+        <ol aria-hidden="true">
+          {items.map((cs, i) => (
+            <li key={cs.id} data-on={i === active ? "" : undefined} data-play={playing ? "" : undefined}>
+              {cs.name}
+            </li>
+          ))}
+        </ol>
+        <button type="button" onClick={() => setPlaying(!playing)}>
+          {playing ? ui.pause : ui.play}
+        </button>
       </div>
     </section>
   );

@@ -1,30 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
-import { Space_Grotesk, IBM_Plex_Sans, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono, Mona_Sans } from "next/font/google";
 import { contact, getContent } from "@/data";
 import { isLocale, locales, localeTags, type Locale } from "@/i18n/config";
 import { siteUrl } from "@/lib/site";
 import "../globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-});
-
-const ibmPlexSans = IBM_Plex_Sans({
+// Une seule famille, à largeur variable : c'est elle qui anime les titres ; la chasse fixe est réservée au code.
+const mona = Mona_Sans({
   variable: "--font-body",
   subsets: ["latin"],
-  weight: ["300", "400", "500", "600"],
+  axes: ["wdth"],
   display: "swap",
 });
 
 const jetBrainsMono = JetBrains_Mono({
   variable: "--font-mono",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: "400",
   display: "swap",
+  preload: false,
 });
 
 /** Une page statique par langue, générée au build. */
@@ -77,18 +72,15 @@ export async function generateMetadata({
 }
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F9F7F4" },
-    { media: "(prefers-color-scheme: dark)", color: "#0F0C08" },
-  ],
+  themeColor: "#f6f6f4",
 };
 
 /**
  * Applique le thème enregistré avant le premier rendu. Sans ce script
- * bloquant, un visiteur en thème clair voit un flash sombre le temps que
+ * bloquant, un visiteur en thème sombre voit un flash clair le temps que
  * React monte et lise localStorage.
  */
-const themeScript = `(function(){try{var t=localStorage.getItem("pf-theme");if(t!=="light"&&t!=="dark"){t="dark"}document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","dark")}})()`;
+const themeScript = `(function(){try{var t=localStorage.getItem("pf-theme");if(t!=="light"&&t!=="dark"){t="light"}document.documentElement.setAttribute("data-theme",t)}catch(e){document.documentElement.setAttribute("data-theme","light")}})()`;
 
 export default async function LocaleLayout({
   children,
@@ -129,8 +121,8 @@ export default async function LocaleLayout({
   return (
     <html
       lang={locale}
-      data-theme="dark"
-      className={`${spaceGrotesk.variable} ${ibmPlexSans.variable} ${jetBrainsMono.variable}`}
+      data-theme="light"
+      className={`${mona.variable} ${jetBrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>

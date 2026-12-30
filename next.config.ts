@@ -29,6 +29,8 @@ const csp = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // 90 : les pages des projets sont faites de petit texte, 75 le brouille.
+  images: { qualities: [75, 90] },
   async headers() {
     return [
       {

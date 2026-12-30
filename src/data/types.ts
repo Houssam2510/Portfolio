@@ -1,46 +1,35 @@
-export type Stat = { value: string; label: string; accent?: boolean };
+export type Stat = { value: string; label: string };
 
-export type ThesisPrinciple = {
-  numeral: string;
-  label: string;
+export type Principle = {
   title: string;
   body: string;
   proofs: { label: string; detail: string }[];
 };
 
 /**
- * Un projet se lit en deux temps : ce qui se comprend en cinq secondes
- * (pitch, flux, trois chiffres) reste visible ; le raisonnement d'ingénierie
- * (problème, décision, pipeline) est replié sous « Sous le capot ».
+ * main  : pleine largeur, avec sa démo (components/demos) et sa capture.
+ * other : une ligne dans « Autres projets ».
+ *
+ * La couleur de chaque projet vit dans globals.css ([data-project="…"]).
  */
 export type CaseStudy = {
   id: string;
-  number: string;
   name: string;
-  /** product : en production, carte large avec capture. lab : carte compacte. */
-  kind: "product" | "lab";
-  status: "live" | "internal" | "open";
-  /** Mot-clé du domaine, affiché au-dessus du nom (ex. « CARRIÈRE »). */
+  kind: "main" | "other";
+  status: "live" | "internal" | "open" | "closed";
   domainLabel: string;
-  period: string;
-  domain?: string;
   url?: string;
   repo?: string;
   screenshotAlt?: string;
+  /** La fin de la phrase d'ouverture : « Houssam Nadir construit … ». */
+  line?: string;
   /** Une phrase. Si elle en demande deux, elle est trop longue. */
   pitch: string;
-  /** Une ligne discrète sous le pitch (réutilisation, suite du projet). */
   note?: string;
-  /** Le produit en quatre étapes, rendu comme un schéma. */
-  flow: string[];
-  /** Fiche d'identité pour les projets sans capture d'écran. */
-  specs?: { key: string; value: string }[];
-  stats: Stat[];
+  stats?: Stat[];
   tags: string[];
-  problem: string;
-  decision: string;
-  pipelineLabel: string;
-  pipelineCode: string;
+  /** Le raisonnement d'ingénierie, replié sous « Sous le capot ». */
+  hood?: { problem: string; decision: string; codeLabel: string; code: string };
 };
 
 export type Skill = {
@@ -52,75 +41,92 @@ export type Skill = {
 
 export type TimelineEntry = {
   date: string;
-  dateAccent?: boolean;
   title: string;
-  org: string;
-  body?: string;
-  lines?: string[];
+  org?: string;
+  lines: string[];
+};
+
+/** Les textes des démos. Leur logique vit dans components/demos. */
+export type Demos = {
+  note: string;
+  tatami: { hint: string; title: string; count: string; done: string; reset: string };
+  radar: {
+    hint: string;
+    threshold: string;
+    delay: string;
+    empty: string;
+    jobs: { title: string; place: string; score: number }[];
+  };
+  rempart: {
+    hint: string;
+    steps: { label: string; detail: string }[];
+    /** Un correctif par lien, à partir du deuxième maillon. */
+    cuts: [string, string];
+    open: string;
+    closed: string;
+  };
+  carriv: {
+    hint: string;
+    cv: string;
+    source: string;
+    refused: string;
+    refusedWhy: string;
+    /** from: null = rien ne prouve la ligne, elle est refusée. */
+    lines: { text: string; from: string | null }[];
+  };
+  sanade: {
+    hint: string;
+    now: string;
+    left: string;
+    over: string;
+    slider: string;
+    /** Engagements, en minutes depuis minuit. */
+    blocks: { label: string; from: number; to: number }[];
+  };
 };
 
 /**
- * Toutes les chaînes affichées par le site, y compris celles qui vivaient
- * auparavant en dur dans les composants (chapeaux de section, étiquettes de
- * fiches, libellés d'interface). Une seule forme par langue, vérifiée par le
- * compilateur : une clé oubliée dans une traduction est une erreur de build.
+ * Toutes les chaînes affichées par le site. Une seule forme par langue,
+ * vérifiée par le compilateur : une clé oubliée dans une traduction est une
+ * erreur de build.
  */
 export type Content = {
-  meta: { title: string; description: string; ogAlt: string };
+  meta: { title: string; description: string; ogAlt: string; ogRole: string; ogLine: string };
   ui: {
-    tagline: string;
     skipToContent: string;
     toggleTheme: string;
-    search: string;
     contact: string;
     openPalette: string;
     paletteLabel: string;
     paletteFilter: string;
     paletteEscape: string;
     switchLanguage: string;
-    statusLive: string;
-    statusInternal: string;
-    statusOpen: string;
+    status: Record<CaseStudy["status"], string>;
     viewLive: string;
     viewCode: string;
     privateRepo: string;
-    live: string;
     underTheHood: string;
     theProblem: string;
     theDecision: string;
-    timelineScrollHint: string;
+    pause: string;
+    play: string;
     footer: string;
-    availability: string;
-    location: string;
-    graduation: string;
-    statusBarHeadline: string;
-    localTime: string;
   };
+  hero: { statement: string; verb: string; role: string; shelfLabel: string; see: string };
   sections: {
-    thesis: { eyebrow: string; title: string; intro: string };
-    cases: { eyebrow: string; title: string; productsLabel: string; labLabel: string; more: string };
-    skills: { eyebrow: string; title: string };
-    timeline: { eyebrow: string; title: string };
+    cases: { title: string; intro: string };
+    others: { title: string; more: string };
+    thesis: { title: string };
+    skills: { title: string; intro: string };
+    timeline: { title: string };
   };
-  hero: {
-    lede: string;
-    ctaCases: string;
-    ctaLinkedin: string;
-    ctaContact: string;
-  };
-  contactSection: {
-    prompt: string;
-    title: string;
-    body: string;
-    facts: string[];
-  };
-  thesisPrinciples: ThesisPrinciple[];
+  contactSection: { title: string; body: string; copy: string; copied: string };
+  demos: Demos;
+  principles: Principle[];
   caseStudies: CaseStudy[];
   skills: Skill[];
   skillGroups: { id: Skill["category"]; label: string }[];
   timeline: TimelineEntry[];
   navLinks: { id: string; label: string }[];
-  paletteItems: { id: string; index: string; label: string; hint: string }[];
-  heroStats: Stat[];
-  typingLines: string[];
+  paletteItems: { id: string; label: string; hint: string }[];
 };

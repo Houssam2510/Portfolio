@@ -1,47 +1,52 @@
 "use client";
 
-import ProjectCard from "@/components/ProjectCard";
+import Project, { Arrow } from "@/components/Project";
 import SectionHeading from "@/components/SectionHeading";
 import { contact } from "@/data";
 import { useContent } from "@/i18n/ContentProvider";
 
 export default function CaseStudies() {
   const { content } = useContent();
-  const s = content.sections.cases;
-  const products = content.caseStudies.filter((cs) => cs.kind === "product");
-  const lab = content.caseStudies.filter((cs) => cs.kind === "lab");
+  const { cases, others } = content.sections;
 
   return (
-    <section id="travaux" data-band="1" data-reveal="1" style={{ marginBottom: 128 }}>
-      <div className="band-inner">
-        <SectionHeading eyebrow={s.eyebrow} title={s.title} />
-
-        <GroupLabel>{s.productsLabel}</GroupLabel>
-        <div style={{ display: "flex", flexDirection: "column", gap: 24, marginBottom: 72 }}>
-          {products.map((cs, i) => (
-            <ProjectCard key={cs.id} cs={cs} flip={i % 2 === 1} />
-          ))}
+    <section id="travaux">
+      <div className="band-ink projects-head">
+        <div className="wrap">
+          <SectionHeading title={cases.title} intro={cases.intro} />
         </div>
+      </div>
+      {content.caseStudies
+        .filter((c) => c.kind === "main")
+        .map((cs) => (
+          <Project key={cs.id} cs={cs} />
+        ))}
 
-        <GroupLabel>{s.labLabel}</GroupLabel>
-        <div className="proj-lab-grid">
-          {lab.map((cs) => (
-            <ProjectCard key={cs.id} cs={cs} />
-          ))}
+      <div className="band-ink others">
+        <div className="wrap">
+          <SectionHeading title={others.title} />
+          <ul>
+            {content.caseStudies
+              .filter((c) => c.kind === "other")
+              .map((cs) => (
+                <li key={cs.id} id={cs.id} data-reveal="1">
+                  <h3>{cs.name}</h3>
+                  <p>{cs.pitch}</p>
+                  {cs.repo ? (
+                    <a href={cs.repo} target="_blank" rel="noopener" aria-label={`${content.ui.viewCode}, ${cs.name}`}>
+                      {content.ui.viewCode} <Arrow />
+                    </a>
+                  ) : (
+                    <span>{content.ui.status[cs.status]}</span>
+                  )}
+                </li>
+              ))}
+          </ul>
+          <a href={contact.github} target="_blank" rel="noopener" className="btn">
+            {others.more} <Arrow />
+          </a>
         </div>
-
-        <a href={contact.github} target="_blank" rel="noopener" className="proj-more-link">
-          {s.more}
-        </a>
       </div>
     </section>
-  );
-}
-
-function GroupLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="group-label">
-      <span>{children}</span>
-    </div>
   );
 }

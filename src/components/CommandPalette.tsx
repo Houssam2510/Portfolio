@@ -16,7 +16,7 @@ export default function CommandPalette() {
     const q = query.trim().toLowerCase();
     if (!q) return paletteItems;
     return paletteItems.filter(
-      (i) => i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q) || i.index.includes(q)
+      (i) => i.label.toLowerCase().includes(q) || i.hint.toLowerCase().includes(q)
     );
   }, [query, paletteItems]);
 
@@ -27,25 +27,25 @@ export default function CommandPalette() {
     const el = document.getElementById(id);
     if (!el) return;
     const header = document.querySelector("header");
-    const offset = (header?.getBoundingClientRect().height ?? 70) + 14;
+    const offset = header?.getBoundingClientRect().height ?? 70;
     const y = el.getBoundingClientRect().top + window.scrollY - offset;
-    window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+    window.scrollTo({ top: Math.max(0, y), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, []);
 
   useEffect(() => {
     if (!open) {
       // Rend le focus à l'élément qui a ouvert la palette.
-      restoreFocusRef.current?.focus();
+      restoreFocusRef.current?.focus({ preventScroll: true });
       restoreFocusRef.current = null;
+      // Vidée en fermant : la prochaine ouverture part d'un champ propre.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setQuery("");
+      setCursor(0);
       return;
     }
     restoreFocusRef.current = document.activeElement as HTMLElement | null;
-    // Réinitialisation de l'état local de la modale à l'ouverture.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setQuery("");
-    setCursor(0);
-    const t = setTimeout(() => inputRef.current?.focus(), 30);
-    return () => clearTimeout(t);
+    // Tout de suite : une frappe rapide après Ctrl K ne doit rien perdre.
+    inputRef.current?.focus();
   }, [open]);
 
   useEffect(() => {
@@ -145,14 +145,11 @@ export default function CommandPalette() {
             borderBottom: "1px solid var(--line)",
           }}
         >
-          <span aria-hidden="true" style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--acc)" }}>
-            &gt;
-          </span>
           <input
             ref={inputRef}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={content.ui.paletteLabel.toLowerCase() + "…"}
+            placeholder={content.ui.paletteLabel + "…"}
             aria-label={content.ui.paletteFilter}
             style={{
               flex: 1,
@@ -160,16 +157,15 @@ export default function CommandPalette() {
               border: "none",
               outline: "none",
               color: "var(--ink)",
-              fontFamily: "var(--font-mono)",
-              fontSize: 13.5,
+              fontFamily: "var(--font-body)",
+              fontSize: 17,
             }}
           />
           <span
             aria-hidden="true"
             style={{
-              fontFamily: "var(--font-mono)",
-              fontSize: 10,
-              letterSpacing: "0.07em",
+              fontFamily: "var(--font-body)",
+              fontSize: 13,
               color: "var(--dim)",
               border: "1px solid var(--line2)",
               borderRadius: 5,
@@ -195,15 +191,14 @@ export default function CommandPalette() {
                 border: "none",
                 borderRadius: 9,
                 background: i === cursor ? "var(--soft)" : "transparent",
-                color: "var(--ink2)",
-                fontFamily: "var(--font-mono)",
-                fontSize: 12.5,
+                color: "var(--ink)",
+                fontFamily: "var(--font-body)",
+                fontSize: 16,
                 cursor: "pointer",
               }}
             >
-              <span style={{ color: "var(--dim)" }}>{item.index}</span>
               {item.label}
-              <span style={{ marginLeft: "auto", color: "var(--dim)" }}>{item.hint}</span>
+              <span style={{ marginLeft: "auto", opacity: 0.75 }}>{item.hint}</span>
             </button>
           ))}
         </div>

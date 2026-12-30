@@ -6,7 +6,7 @@ import { useEffect } from "react";
 export function useSmoothJump() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement)?.closest<HTMLAnchorElement>("[data-jump]");
+      const target = (e.target as Element)?.closest("[data-jump]");
       if (!target) return;
       const id = (target.getAttribute("href") || "").slice(1);
       const el = document.getElementById(id);
@@ -15,10 +15,10 @@ export function useSmoothJump() {
       // La hauteur de l'en-tête collant varie beaucoup entre mobile et bureau :
       // un décalage codé en dur laissait le titre de section caché dessous.
       const header = document.querySelector("header");
-      const offset = (header?.getBoundingClientRect().height ?? 70) + 14;
+      const offset = header?.getBoundingClientRect().height ?? 70;
       window.scrollTo({
         top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - offset),
-        behavior: "smooth",
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       });
     };
     document.addEventListener("click", onClick);

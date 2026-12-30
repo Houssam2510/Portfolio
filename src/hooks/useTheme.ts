@@ -7,8 +7,8 @@ export type Theme = "dark" | "light";
 const STORAGE_KEY = "pf-theme";
 
 export function useTheme() {
-  // Le rendu serveur part de "dark", comme l'attribut par défaut du <html>.
-  const [theme, setTheme] = useState<Theme>("dark");
+  // Le rendu serveur part de "light", comme l'attribut par défaut du <html>.
+  const [theme, setTheme] = useState<Theme>("light");
 
   useEffect(() => {
     // Le script bloquant du layout a déjà posé l'attribut avant le premier

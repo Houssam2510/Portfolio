@@ -1,112 +1,69 @@
 "use client";
 
-import { RefObject, useEffect } from "react";
+import { useEffect } from "react";
 
 const SECTION_IDS = ["accueil", "travaux", "approche", "capacites", "parcours", "contact"];
 
-declare global {
-  interface Window {
-    __pfBg?: { mouse?: { x: number; y: number } };
-  }
-}
-
-/**
- * Chrome global au scroll : largeur de la barre de progression, surlignage de
- * la section active, horloge locale et halo qui suit la souris.
- *
- * Les lectures de mise en page (getBoundingClientRect) et les écritures de
- * style sont regroupées dans une frame d'animation : le scroll et le
- * déplacement de souris ne déclenchent qu'un seul recalcul par frame au lieu
- * d'un par évènement.
- */
-export function useScrollChrome(
-  progressRef: RefObject<HTMLDivElement | null>,
-  spotRef: RefObject<HTMLDivElement | null>,
-  clockRef: RefObject<HTMLSpanElement | null>
-) {
+/** Le lien de navigation actif et la couleur de l'en-tête suivent le défilement. Une seule frame en vol à la fois. */
+export function useScrollChrome() {
   useEffect(() => {
-    const tick = () => {
-      const el = clockRef.current;
-      if (!el) return;
-      const d = new Date();
-      const p = (n: number) => String(n).padStart(2, "0");
-      el.textContent = `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
-    };
-    tick();
-    const clockTimer = setInterval(tick, 1000);
-
     // Résolus une fois : les sections et les liens de nav sont statiques.
     const sections = SECTION_IDS.map((id) => document.getElementById(id));
-    const navLinks = Array.from(
-      document.querySelectorAll<HTMLElement>("header [data-nav]")
-    );
-
+    const navLinks = Array.from(document.querySelectorAll<HTMLElement>("header [data-nav]"));
     const header = document.querySelector("header");
+    let last = document.querySelector<HTMLElement>("main [data-project]") ?? undefined;
+    let turn = 0;
+    const worlds = Array.from(document.querySelectorAll<HTMLElement>("main [data-project]"));
 
-    const updateChrome = () => {
-      const doc = document.documentElement;
-
-      // Publie la hauteur de l'en-tête collant pour que scroll-margin-top
-      // suive, y compris pour le défilement natif vers une ancre.
+    const update = () => {
+      // Hauteur réelle de l'en-tête collant, pour scroll-margin-top.
       if (header) {
-        doc.style.setProperty("--jump-offset", `${Math.round(header.getBoundingClientRect().height) + 14}px`);
+        document.documentElement.style.setProperty(
+          "--jump-offset",
+          `${Math.round(header.getBoundingClientRect().height)}px`
+        );
       }
-      const max = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const pct = Math.min(100, Math.max(0, (window.scrollY / max) * 100));
-      if (progressRef.current) progressRef.current.style.width = pct + "%";
 
+      // Le projet qui passe sous l'en-tête lui prête sa couleur.
+      const under = worlds.find((w) => {
+        const r = w.getBoundingClientRect();
+        return r.top <= 40 && r.bottom > 40;
+      });
+      if (header) {
+        header.dataset.project = under?.dataset.project ?? "";
+        // Le nom roule quand on entre dans un autre projet.
+        if (under !== last) header.style.setProperty("--turn", String(++turn));
+        last = under;
+      }
+
+      const anchor = window.innerHeight * 0.4;
       let active = 0;
       sections.forEach((s, i) => {
-        if (s && s.getBoundingClientRect().top <= window.innerHeight * 0.4) active = i;
+        if (s && s.getBoundingClientRect().top <= anchor) active = i;
       });
-      const activeId = sections[active]?.id;
-      navLinks.forEach((a) => {
-        if (a.getAttribute("data-nav") === activeId) a.setAttribute("data-active", "");
-        else a.removeAttribute("data-active");
-      });
+      navLinks.forEach((a) => a.toggleAttribute("data-active", a.dataset.nav === sections[active]?.id));
     };
 
-    // Une seule frame en vol à la fois, partagée par le scroll et la souris.
     let raf: number | null = null;
-    let pendingMouse: { x: number; y: number } | null = null;
-
-    const flush = () => {
-      raf = null;
-      if (pendingMouse) {
-        const { x, y } = pendingMouse;
-        pendingMouse = null;
-        if (spotRef.current) {
-          spotRef.current.style.transform = `translate3d(${x}px,${y}px,0)`;
-        }
-        const m = (window.__pfBg = window.__pfBg || {});
-        m.mouse = m.mouse || { x: 0, y: 0 };
-        m.mouse.x = (x / Math.max(1, window.innerWidth) - 0.5) * 0.6;
-        m.mouse.y = (y / Math.max(1, window.innerHeight) - 0.5) * 0.6;
-      }
-      updateChrome();
-    };
-
     const schedule = () => {
-      if (raf === null) raf = requestAnimationFrame(flush);
+      if (raf !== null) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        update();
+      });
     };
 
-    const onMouseMove = (e: MouseEvent) => {
-      pendingMouse = { x: e.clientX, y: e.clientY };
-      schedule();
-    };
-
-    updateChrome();
-
+    update();
+    // Le hero et les outils changent de projet sans défilement.
+    const mo = new MutationObserver(schedule);
+    worlds.forEach((w) => mo.observe(w, { attributeFilter: ["data-project"] }));
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", schedule);
-    window.addEventListener("mousemove", onMouseMove, { passive: true });
-
     return () => {
-      clearInterval(clockTimer);
+      mo.disconnect();
       if (raf !== null) cancelAnimationFrame(raf);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
-      window.removeEventListener("mousemove", onMouseMove);
     };
-  }, [progressRef, spotRef, clockRef]);
+  }, []);
 }
